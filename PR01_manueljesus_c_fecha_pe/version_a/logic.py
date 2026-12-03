@@ -1,19 +1,27 @@
 import pandas as pd
-from functions import createAlumn
+from functions import create_alumn
+from datetime import date
 # import ipdb
 
 FILE_PATH = "PR01_Datos.xlsx"
 
-data = {}
-
-with pd.ExcelFile(FILE_PATH) as xls:
-	for sheet in xls.sheet_names:
-		df = pd.read_excel(xls, sheet_name=sheet)
-		df = df.fillna("")
-
-		data[sheet] = df.to_dict(orient="records") # Diccionario con array de diccionarios
+def create_alumn_view(data):
+	email = input('Introduce tu correo electrónico: ')
+	course = input('Introduce tu curso (DAW1 o DAW2): ')
+	id = f'ALU{course[len(course) - 1]}{len(filter(lambda a: a.get('grupo_actual') == course, data.get('Alumnos'))):02d}'
+	date_registered = date.today()
+	# TODO: seguir pidiendo los datos necesarios y mandarselo a la función de functions para que haga lo que sea
 
 def main():
+	data = {}
+
+	with pd.ExcelFile(FILE_PATH) as xls:
+		for sheet in xls.sheet_names:
+			df = pd.read_excel(xls, sheet_name=sheet)
+			df = df.fillna("")
+
+			data[sheet] = df.to_dict(orient="records") # Diccionario con array de diccionarios
+
 	while True:
 		alerts = []
 
@@ -48,7 +56,7 @@ def main():
 
 			match option:
 				case 1:
-					createAlumn()
+					create_alumn_view(data)
 				case 2:
 					pass
 				case 3:

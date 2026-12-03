@@ -1,2 +1,2 @@
-def createAlumn():
+def create_alumn():
 	pass
