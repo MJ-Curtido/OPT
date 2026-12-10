@@ -1,26 +1,21 @@
-import pandas as pd
 from functions import create_alumn
-from datetime import date
+import queries
 # import ipdb
 
 FILE_PATH = "PR01_Datos.xlsx"
 
-def create_alumn_view(data):
-	email = input('Introduce tu correo electrónico: ')
-	course = input('Introduce tu curso (DAW1 o DAW2): ')
-	id = f'ALU{course[len(course) - 1]}{len(filter(lambda a: a.get('grupo_actual') == course, data.get('Alumnos'))):02d}'
-	date_registered = date.today()
-	# TODO: seguir pidiendo los datos necesarios y mandarselo a la función de functions para que haga lo que sea
+def create_personal_view(data, personal):
+	# TODO: hacer los cambios necesarios para que llame a las funciones que hagan falta
+	nombre = input('Introduce tu nombre: ')
+	apellidos = input('Introduce tus apellidos: ')
+	telefono = input('Introduce tu número de teléfono: ')
+	email_personal = input('Introduce tu correo electrónico personal: ')
+	grupo_actual = input('Introduce tu curso (DAW1 o DAW2): ')
+
+	personal = create_alumn(nombre, apellidos, telefono, email_personal, grupo_actual, data)
 
 def main():
-	data = {}
-
-	with pd.ExcelFile(FILE_PATH) as xls:
-		for sheet in xls.sheet_names:
-			df = pd.read_excel(xls, sheet_name=sheet)
-			df = df.fillna("")
-
-			data[sheet] = df.to_dict(orient="records") # Diccionario con array de diccionarios
+	data = queries.get_data(FILE_PATH)
 
 	while True:
 		alerts = []
@@ -56,13 +51,13 @@ def main():
 
 			match option:
 				case 1:
-					create_alumn_view(data)
+					create_personal_view(data, 'alumno')
 				case 2:
-					pass
+					create_personal_view(data, 'profesor')
 				case 3:
-					pass
+					create_personal_view(data, 'conserje')
 				case 4:
-					pass
+					create_personal_view(data, 'limpieza')
 				case 5:
 					pass
 				case 6:
