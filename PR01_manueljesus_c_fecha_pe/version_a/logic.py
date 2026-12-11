@@ -1,18 +1,44 @@
-from functions import create_alumn
+from functions import create_alumno, create_profesor, create_conserje, create_limpieza
 import queries
 # import ipdb
 
 FILE_PATH = "PR01_Datos.xlsx"
 
-def create_personal_view(data, personal):
-	# TODO: hacer los cambios necesarios para que llame a las funciones que hagan falta
-	nombre = input('Introduce tu nombre: ')
-	apellidos = input('Introduce tus apellidos: ')
-	telefono = input('Introduce tu número de teléfono: ')
-	email_personal = input('Introduce tu correo electrónico personal: ')
-	grupo_actual = input('Introduce tu curso (DAW1 o DAW2): ')
+def create_personal_view(data, type):
+	personal = None
 
-	personal = create_alumn(nombre, apellidos, telefono, email_personal, grupo_actual, data)
+	try:
+		nombre = input('Introduce tu nombre: ')
+		if not nombre: raise ValueError('Debe introducir un nombre válido.')
+		apellidos = input('Introduce tus apellidos: ')
+		if not apellidos: raise ValueError('Debe introducir un nombre válido.')
+		telefono = input('Introduce tu número de teléfono: ')
+		email_personal = input('Introduce tu correo electrónico personal: ')
+
+		if type == 'alumno' or type == 'profesor':
+			grupo_actual = input('Introduce tu curso (DAW1 o DAW2): ')
+
+		if type == 'conserje' or type == 'limpieza':
+			turno = input('Introduce tu turno (mañana o tarde): ')
+
+		if type == 'limpieza':
+			zona_asignada = input('Introduce la planta de tu zona asignada (baja, 1, 2): ')
+
+		match type:
+			case 'alumno':
+				personal = create_alumno(nombre, apellidos, telefono, email_personal, grupo_actual, data)
+			case 'profesor':
+				personal = create_profesor(nombre, apellidos, telefono, email_personal, grupo_actual, data)
+			case 'conserje':
+				personal = create_conserje(nombre, apellidos, telefono, email_personal, turno, data)
+			case 'limpieza':
+				personal = create_limpieza(nombre, apellidos, telefono, email_personal, turno, zona_asignada, data)
+			case _:
+				print('Personal inválido')
+	except Exception as e:
+		print(e)
+
+	return personal
 
 def main():
 	data = queries.get_data(FILE_PATH)
