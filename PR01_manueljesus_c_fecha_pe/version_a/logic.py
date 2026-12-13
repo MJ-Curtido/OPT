@@ -1,10 +1,11 @@
-from functions import create_alumno, create_profesor, create_conserje, create_limpieza
+from functions import create_alumno, create_profesor, create_conserje, create_limpieza, baja_personal
 import queries
+import pandas as pd
 # import ipdb
 
 FILE_PATH = "PR01_Datos.xlsx"
 
-def create_personal_view(data, type):
+def create_personal_view(data:dict, sheet_name:str):
 	personal = None
 
 	try:
@@ -13,32 +14,111 @@ def create_personal_view(data, type):
 		apellidos = input('Introduce tus apellidos: ')
 		if not apellidos: raise ValueError('Debe introducir un nombre válido.')
 		telefono = input('Introduce tu número de teléfono: ')
+		if not telefono.isdigit() or len(telefono) != 9: raise ValueError('El teléfono debe tener 9 dígitos.')
 		email_personal = input('Introduce tu correo electrónico personal: ')
+		if not email_personal.endswith('@gmail.com'): raise ValueError('Debe introducir un correo válido.')
 
-		if type == 'alumno' or type == 'profesor':
+		if sheet_name == 'Alumnos' or sheet_name == 'Profesores':
 			grupo_actual = input('Introduce tu curso (DAW1 o DAW2): ')
+			if grupo_actual != 'DAW1' and grupo_actual != 'DAW2': raise ValueError('Debe introducir un grupo válido.')
 
-		if type == 'conserje' or type == 'limpieza':
-			turno = input('Introduce tu turno (mañana o tarde): ')
+		if sheet_name == 'Conserjeria' or sheet_name == 'Limpieza':
+			turno = input('Introduce tu turno (Mañana o Tarde): ')
+			if grupo_actual != 'Mañana' and grupo_actual != 'Tarde': raise ValueError('Debe introducir un turno válido.')
 
-		if type == 'limpieza':
-			zona_asignada = input('Introduce la planta de tu zona asignada (baja, 1, 2): ')
+		if sheet_name == 'Limpieza':
+			zona_asignada = input('Introduce la planta de tu zona asignada (Planta Baja, Planta 1 o Planta 2): ')
+			if zona_asignada != 'Planta Baja' and zona_asignada != 'Planta 1' and zona_asignada !='Planta 2': raise ValueError('Debe introducir una zona válida.')
 
-		match type:
-			case 'alumno':
-				personal = create_alumno(nombre, apellidos, telefono, email_personal, grupo_actual, data)
-			case 'profesor':
-				personal = create_profesor(nombre, apellidos, telefono, email_personal, grupo_actual, data)
-			case 'conserje':
-				personal = create_conserje(nombre, apellidos, telefono, email_personal, turno, data)
-			case 'limpieza':
-				personal = create_limpieza(nombre, apellidos, telefono, email_personal, turno, zona_asignada, data)
+		match sheet_name:
+			case 'Alumnos':
+				personal = create_alumno(nombre, apellidos, telefono, email_personal, grupo_actual, data, FILE_PATH)
+			case 'Profesores':
+				personal = create_profesor(nombre, apellidos, telefono, email_personal, grupo_actual, data, FILE_PATH)
+			case 'Conserjeria':
+				personal = create_conserje(nombre, apellidos, telefono, email_personal, turno, data, FILE_PATH)
+			case 'Limpieza':
+				personal = create_limpieza(nombre, apellidos, telefono, email_personal, turno, zona_asignada, data, FILE_PATH)
 			case _:
 				print('Personal inválido')
-	except Exception as e:
+	except ValueError as e:
 		print(e)
 
 	return personal
+
+def baja_personal_view(data:dict, sheet_name:str):
+	personal = None
+	try:
+		id = input('Introduce tu id: ')
+		if not id: raise ValueError('Debe introducir un id válido.')
+
+		personal = baja_personal(id, data, FILE_PATH, sheet_name)
+	except ValueError as e:
+		print(e)
+
+	return personal
+
+def comprobar_alertas(data:dict):
+	alerts = []
+	print(data.get('Alumnos', [])[:3])
+	# ALUMNOS
+	alumnos = list(filter(lambda a: not a.get('fecha_salida') or pd.isna(a.get('fecha_salida')), data.get('Alumnos', [])))
+	grupos = ('DAW1', 'DAW2')
+	MIN = 10
+	MAX = 20
+
+	for grupo in grupos:
+		alumnos_grupo = len(list(filter(lambda a: a.get('grupo_actual') == grupo, alumnos)))
+
+		if alumnos_grupo < MIN: alerts.append(f'Faltan alumnos en {grupo} (Actual: {alumnos_grupo} / Mínimo: 10).')
+		elif alumnos_grupo > MAX: alerts.append(f'Sobran alumnos en {grupo} (Actual: {alumnos_grupo} / Máximo: 20).')
+
+	# PROFESORES
+	asignaturas = data.get('Asignaturas', [])
+
+	asignaturas_sin_profesor = list(filter(lambda a: not a.get('id_profesor_asignado'), asignaturas))
+
+	if asignaturas_sin_profesor:
+		for asignatura in asignaturas_sin_profesor:
+			alerts.append(f'La asignatura {asignatura.get("nombre")} no tiene profesor asignado.')
+
+	# CONSERJERIA
+	conserjeria = list(filter(lambda c: not c.get('fecha_salida') or pd.isna(c.get('fecha_salida')), data.get('Conserjeria')))
+	if len(conserjeria) < 4: alerts.append('Falta personal de conserjería')
+
+	conserjeria_manana = len(list(filter(lambda c: c.get('turno') == 'Mañana', conserjeria)))
+	conserjeria_tarde = len(list(filter(lambda c: c.get('turno') == 'Tarde', conserjeria)))
+	if conserjeria_manana != 2 or conserjeria_tarde != 2: alerts.append('Reparto de turnos de conserjería incorrecto')
+
+	#LIMPIEZA
+	limpieza = list(filter(lambda l: not l.get('fecha_salida') or pd.isna(l.get('fecha_salida')),data.get('Limpieza')))
+	if len(limpieza) < 6: alerts.append('Falta personal de limpieza')
+
+	limpieza_manana = len(list(filter(lambda l: l.get('turno') == 'Mañana', limpieza)))
+	limpieza_tarde = len(list(filter(lambda l: l.get('turno') == 'Tarde', limpieza)))
+	if len(limpieza) == 6 and (limpieza_manana != 3 or limpieza_tarde != 3): alerts.append('Reparto de turnos del personal de limpieza incorrecto')
+
+	zonas_limpieza = (
+		('Planta Baja', 'Mañana'),
+		('Planta Baja', 'Tarde'),
+		('Planta 1', 'Mañana'),
+		('Planta 1', 'Tarde'),
+		('Planta 2', 'Mañana'),
+		('Planta 2', 'Tarde')
+	)
+
+	for planta, turno in zonas_limpieza:
+		if not any(l.get('zona_asignada') == planta and l.get('turno') == turno for l in limpieza):
+			alerts.append('Zonas asignadas al personal limpieza mal repartidos')
+			break
+
+	if alerts:
+		print('\n[!] ALERTAS Y ESTADO DEL CENTRO:')
+
+		for alerta in alerts:
+			print(f'\t[!] ALERTA: {alerta}')
+
+		print('====================================================================')
 
 def main():
 	data = queries.get_data(FILE_PATH)
@@ -49,11 +129,9 @@ def main():
 		print("====================================================================")
 		print("SISTEMA DE GESTIÓN ACADÉMICA - INSTITUTO DAW")
 		print("====================================================================")
-		# TODO: Hacer el control de errores mostrando solo si hay errores
-		# print("[!] ALERTAS Y ESTADO DEL CENTRO:")
-		# print("\t[!] ALERTA: Faltan alumnos en DAW1 (Actual: 8 / Mínimo: 10).")
-		# print("\t[!] ALERTA: Faltan alumnos en DAW2 (Actual: 8 / Mínimo: 10).")
-		# print("====================================================================")
+
+		comprobar_alertas(data)
+		
 		print("1. Alta de Alumno")
 		print("2. Alta de Profesor")
 		print("3. Alta de Conserje")
@@ -77,21 +155,21 @@ def main():
 
 			match option:
 				case 1:
-					create_personal_view(data, 'alumno')
+					create_personal_view(data, 'Alumnos')
 				case 2:
-					create_personal_view(data, 'profesor')
+					create_personal_view(data, 'Profesores')
 				case 3:
-					create_personal_view(data, 'conserje')
+					create_personal_view(data, 'Conserjeria')
 				case 4:
-					create_personal_view(data, 'limpieza')
+					create_personal_view(data, 'Limpieza')
 				case 5:
-					pass
+					baja_personal_view(data, 'Alumnos')
 				case 6:
-					pass
+					baja_personal_view(data, 'Profesores')
 				case 7:
-					pass
+					baja_personal_view(data, 'Conserjeria')
 				case 8:
-					pass
+					baja_personal_view(data, 'Limpieza')
 				case 9:
 					pass
 				case 10:
