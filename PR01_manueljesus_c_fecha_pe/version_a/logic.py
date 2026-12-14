@@ -60,7 +60,7 @@ def baja_personal_view(data:dict, sheet_name:str):
 
 def comprobar_alertas(data:dict):
 	alerts = []
-	print(data.get('Alumnos', [])[:3])
+
 	# ALUMNOS
 	alumnos = list(filter(lambda a: not a.get('fecha_salida') or pd.isna(a.get('fecha_salida')), data.get('Alumnos', [])))
 	grupos = ('DAW1', 'DAW2')
