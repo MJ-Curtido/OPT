@@ -1,4 +1,4 @@
-from functions import create_alumno, create_profesor, create_conserje, create_limpieza, baja_personal
+from functions import create_alumno, create_profesor, create_conserje, create_limpieza, baja_personal, cambiar_turno, cambiar_zona
 import queries
 import pandas as pd
 # import ipdb
@@ -32,17 +32,19 @@ def create_personal_view(data:dict, sheet_name:str):
 
 		match sheet_name:
 			case 'Alumnos':
-				personal = create_alumno(nombre, apellidos, telefono, email_personal, grupo_actual, data, FILE_PATH)
+				personal = create_alumno(nombre, apellidos, telefono, email_personal, grupo_actual, data)
 			case 'Profesores':
-				personal = create_profesor(nombre, apellidos, telefono, email_personal, data, FILE_PATH)
+				personal = create_profesor(nombre, apellidos, telefono, email_personal, data)
 			case 'Conserjeria':
-				personal = create_conserje(nombre, apellidos, telefono, email_personal, turno, data, FILE_PATH)
+				personal = create_conserje(nombre, apellidos, telefono, email_personal, turno, data)
 			case 'Limpieza':
-				personal = create_limpieza(nombre, apellidos, telefono, email_personal, turno, zona_asignada, data, FILE_PATH)
+				personal = create_limpieza(nombre, apellidos, telefono, email_personal, turno, zona_asignada, data)
 			case _:
 				print('Personal inválido')
+
+		print('Creado correctamente!\n\n')
 	except ValueError as e:
-		print(e)
+		print(f'{e}\n\n')
 
 	return personal
 
@@ -52,7 +54,43 @@ def baja_personal_view(data:dict, sheet_name:str):
 		id = input('Introduce tu id: ')
 		if not id: raise ValueError('Debe introducir un id válido.')
 
-		personal = baja_personal(id, data, FILE_PATH, sheet_name)
+		personal = baja_personal(id, data, sheet_name)
+
+		print('Personal dado de baja correctamente.\n\n')
+	except ValueError as e:
+		print(e)
+
+	return personal
+
+def cambiar_turno_view(data:dict):
+	personal = None
+	try:
+		id = input('Introduce tu id: ')
+		if not id: raise ValueError('Debe introducir un id válido.')
+
+		turno = input('Introduce tu turno (Mañana o Tarde): ')
+		if turno != 'Mañana' and turno != 'Tarde': raise ValueError('Debe introducir un turno válido.')
+
+		personal = cambiar_turno(id, turno, data)
+
+		print('Turno cambiado correctamente.\n\n')
+	except ValueError as e:
+		print(e)
+
+	return personal
+
+def cambiar_zona_view(data:dict):
+	personal = None
+	try:
+		id = input('Introduce tu id: ')
+		if not id: raise ValueError('Debe introducir un id válido.')
+
+		zona_asignada = input('Introduce la planta de tu zona asignada (Planta Baja, Planta 1 o Planta 2): ')
+		if zona_asignada != 'Planta Baja' and zona_asignada != 'Planta 1' and zona_asignada !='Planta 2': raise ValueError('Debe introducir una zona válida.')
+
+		personal = cambiar_zona(id, zona_asignada, data)
+
+		print('Zona cambiada correctamente.\n\n')
 	except ValueError as e:
 		print(e)
 
@@ -171,9 +209,9 @@ def main():
 				case 8:
 					baja_personal_view(data, 'Limpieza')
 				case 9:
-					pass
+					cambiar_turno_view(data)
 				case 10:
-					pass
+					cambiar_zona_view(data)
 				case 11:
 					pass
 				case 12:
@@ -183,6 +221,7 @@ def main():
 				case 14:
 					pass
 				case 15:
+					queries.guardar_cambios(data, FILE_PATH)
 					print('Hasta luego!!')
 					break
 				case _:

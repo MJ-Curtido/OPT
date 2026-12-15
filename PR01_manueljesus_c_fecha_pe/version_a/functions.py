@@ -1,5 +1,4 @@
 from datetime import date
-import queries
 import unicodedata
 
 def normalize(text:str):
@@ -7,8 +6,9 @@ def normalize(text:str):
 	result = ''.join(char for char in result if not unicodedata.combining(char))
 	return result
 
-def create_alumno(nombre:str, apellidos:str, telefono:str, email_personal:str, grupo_actual:str, data:dict, file_path:str) -> dict:
+def create_alumno(nombre:str, apellidos:str, telefono:str, email_personal:str, grupo_actual:str, data:dict) -> dict:
 	SHEET_NAME = 'Alumnos'
+	SHEET_NOTAS = 'Notas'
 
 	if any(str(personal.get('telefono')) == str(telefono) for sheet in data.values() for personal in sheet):
 		raise ValueError('Teléfono ya registrado.')
@@ -36,7 +36,7 @@ def create_alumno(nombre:str, apellidos:str, telefono:str, email_personal:str, g
 		"curso_academico": curso_academico,
 	}
 
-	queries.create_personal(alumn, file_path, SHEET_NAME)
+	data[SHEET_NAME].append(alumn)
 
 	asignaturas = list(filter(lambda a: a.get('grupo') == grupo_actual, data.get('Asignaturas')))
 	matriculas = []
@@ -53,11 +53,11 @@ def create_alumno(nombre:str, apellidos:str, telefono:str, email_personal:str, g
 			"evaluacion_final_2": None
 		})
 
-	queries.matricular_alumno(matriculas, file_path)
+	data[SHEET_NOTAS].extend(matriculas)
 
 	return alumn
 
-def create_profesor(nombre:str, apellidos:str, telefono:str, email_personal:str, data:dict, file_path:str) -> dict:
+def create_profesor(nombre:str, apellidos:str, telefono:str, email_personal:str, data:dict) -> dict:
 	SHEET_NAME = 'Profesores'
 	
 	if any(str(personal.get('telefono')) == str(telefono) for sheet in data.values() for personal in sheet):
@@ -85,11 +85,11 @@ def create_profesor(nombre:str, apellidos:str, telefono:str, email_personal:str,
 		"asignaturas_impartidas": None,
 	}
 	
-	queries.create_personal(professor, file_path, SHEET_NAME)
+	data[SHEET_NAME].append(professor)
 	
 	return professor
 
-def create_conserje(nombre:str, apellidos:str, telefono:str, email_personal:str, turno:str, data:dict, file_path:str) -> dict:
+def create_conserje(nombre:str, apellidos:str, telefono:str, email_personal:str, turno:str, data:dict) -> dict:
 	SHEET_NAME = 'Conserjeria'
 	
 	if any(str(personal.get('telefono')) == str(telefono) for sheet in data.values() for personal in sheet):
@@ -114,11 +114,11 @@ def create_conserje(nombre:str, apellidos:str, telefono:str, email_personal:str,
 		"turno": turno,
 	}
 	
-	queries.create_personal(conserje, file_path, SHEET_NAME)
+	data[SHEET_NAME].append(conserje)
 	
 	return conserje
 
-def create_limpieza(nombre:str, apellidos:str, telefono:str, email_personal:str, turno:str, zona_asignada:str, data:dict, file_path:str) -> dict:
+def create_limpieza(nombre:str, apellidos:str, telefono:str, email_personal:str, turno:str, zona_asignada:str, data:dict) -> dict:
 	SHEET_NAME = 'Limpieza'
 		
 	if any(str(personal.get('telefono')) == str(telefono) for sheet in data.values() for personal in sheet):
@@ -144,11 +144,11 @@ def create_limpieza(nombre:str, apellidos:str, telefono:str, email_personal:str,
 		"zona_asignada": zona_asignada,
 	}
 	
-	queries.create_personal(limpieza, file_path, SHEET_NAME)
+	data[SHEET_NAME].append(limpieza)
 	
 	return limpieza
 
-def baja_personal(id:str, data:dict, file_path:str, sheet_name:str):
+def baja_personal(id:str, data:dict, sheet_name:str):
 	personal = next(filter(lambda p: p.get('id_persona') == id, data.get(sheet_name)), None)
 
 	if personal is None:
@@ -159,6 +159,31 @@ def baja_personal(id:str, data:dict, file_path:str, sheet_name:str):
 
 	personal['fecha_salida'] = date.today()
 
-	queries.baja_personal(personal, file_path, sheet_name)
+	return personal
+
+def cambiar_turno(id:str, turno:str, data:dict):
+	personal = next(filter(lambda p: p.get('id_persona') == id, data.get('Conserjeria', []) + data.get('Limpieza', [])), None)
+	
+	if personal is None:
+		raise ValueError('No existe personal con ese identificador.')
+
+	if personal.get('fecha_salida'):
+		raise ValueError('Este personal ya está dado de baja.')
+
+	personal['turno'] = turno
+
+	return personal
+
+def cambiar_zona(id:str, zona_asignada:str, data:dict):
+	SHEET_NAME = 'Limpieza'
+	personal = next(filter(lambda p: p.get('id_persona') == id, data.get(SHEET_NAME, [])), None)
+	
+	if personal is None:
+		raise ValueError('No existe personal con ese identificador.')
+
+	if personal.get('fecha_salida'):
+		raise ValueError('Este personal ya está dado de baja.')
+
+	personal['zona_asignada'] = zona_asignada
 
 	return personal
