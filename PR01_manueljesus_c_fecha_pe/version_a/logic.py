@@ -18,13 +18,13 @@ def create_personal_view(data:dict, sheet_name:str):
 		email_personal = input('Introduce tu correo electrónico personal: ')
 		if not email_personal.endswith('@gmail.com'): raise ValueError('Debe introducir un correo válido.')
 
-		if sheet_name == 'Alumnos' or sheet_name == 'Profesores':
+		if sheet_name == 'Alumnos':
 			grupo_actual = input('Introduce tu curso (DAW1 o DAW2): ')
 			if grupo_actual != 'DAW1' and grupo_actual != 'DAW2': raise ValueError('Debe introducir un grupo válido.')
 
 		if sheet_name == 'Conserjeria' or sheet_name == 'Limpieza':
 			turno = input('Introduce tu turno (Mañana o Tarde): ')
-			if grupo_actual != 'Mañana' and grupo_actual != 'Tarde': raise ValueError('Debe introducir un turno válido.')
+			if turno != 'Mañana' and turno != 'Tarde': raise ValueError('Debe introducir un turno válido.')
 
 		if sheet_name == 'Limpieza':
 			zona_asignada = input('Introduce la planta de tu zona asignada (Planta Baja, Planta 1 o Planta 2): ')
@@ -34,7 +34,7 @@ def create_personal_view(data:dict, sheet_name:str):
 			case 'Alumnos':
 				personal = create_alumno(nombre, apellidos, telefono, email_personal, grupo_actual, data, FILE_PATH)
 			case 'Profesores':
-				personal = create_profesor(nombre, apellidos, telefono, email_personal, grupo_actual, data, FILE_PATH)
+				personal = create_profesor(nombre, apellidos, telefono, email_personal, data, FILE_PATH)
 			case 'Conserjeria':
 				personal = create_conserje(nombre, apellidos, telefono, email_personal, turno, data, FILE_PATH)
 			case 'Limpieza':
