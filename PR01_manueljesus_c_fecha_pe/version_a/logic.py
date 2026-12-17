@@ -1,4 +1,4 @@
-from functions import create_alumno, create_profesor, create_conserje, create_limpieza, baja_personal, cambiar_turno, cambiar_zona
+from functions import create_alumno, create_profesor, create_conserje, create_limpieza, baja_personal, cambiar_turno, cambiar_zona, asignar_asignatura_profesor
 import queries
 import pandas as pd
 # import ipdb
@@ -95,6 +95,20 @@ def cambiar_zona_view(data:dict):
 		print(e)
 
 	return personal
+
+def asignar_asignatura_profesor_view(data:dict):
+	try:
+		id_profesor = input('Introduce tu id: ')
+		if not id_profesor: raise ValueError('Debe introducir un id válido.')
+
+		id_asignatura = input('Introduce el id de la asignatura: ')
+		if not id_asignatura: raise ValueError('Debe introducir un id válido.')
+
+		asignar_asignatura_profesor(id_profesor, id_asignatura, data)
+
+		print('Asignatura asignada correctamente.\n\n')
+	except ValueError as e:
+		print(e)
 
 def comprobar_alertas(data:dict):
 	alerts = []
@@ -213,7 +227,7 @@ def main():
 				case 10:
 					cambiar_zona_view(data)
 				case 11:
-					pass
+					asignar_asignatura_profesor_view(data)
 				case 12:
 					pass
 				case 13:

@@ -187,3 +187,16 @@ def cambiar_zona(id:str, zona_asignada:str, data:dict):
 	personal['zona_asignada'] = zona_asignada
 
 	return personal
+
+def asignar_asignatura_profesor(id_profesor:str, id_asignatura:str, data:dict):
+	MAX_ASIG = 4
+
+	profesor = next(filter(lambda p: p.get('id_persona') == id_profesor, data.get('Profesores', [])), None)
+	if profesor is None: raise ValueError('No existe profesor con ese identificador.\n')
+	if profesor.get('asignaturas_impartidas') and len(profesor.get('asignaturas_impartidas').split(', ')) >= MAX_ASIG:
+		raise ValueError('No existe profesor con ese identificador.\n')
+
+	asignatura = next(filter(lambda a: a.get('id_asignatura') == id_asignatura, data.get('Asignaturas', [])), None)
+	if asignatura is None: raise ValueError('No existe asignatura con ese identificador.\n')
+	if asignatura.get('id_profesor_asignado'): raise ValueError('La asignatura seleccionada ya tiene profesor.\n')
+
