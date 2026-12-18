@@ -110,11 +110,38 @@ def asignar_asignatura_profesor_view(data:dict):
 	except ValueError as e:
 		print(e)
 
+def intro_mod_nota_view(data:dict):
+	try:
+		grupo_actual = input('Introduce tu curso (DAW1 o DAW2): ')
+		if grupo_actual != 'DAW1' and grupo_actual != 'DAW2': raise ValueError('Debe introducir un grupo válido.')
+
+		print('\n===Alumnos===')
+		for alumn in queries.get_alumnos(data):
+			print(f'- {alumn.get('id_persona')}: {alumn.get('nombre')} {alumn.get('apellidos')}')
+		id_alumno = input('Introduce el id de un alumno: ')
+		if not id_alumno: raise ValueError('Debe introducir un id válido.')
+
+		print('\n===Asignaturas===')
+		for asignatura in queries.get_asignaturas(data):
+			print(f'- {asignatura.get('id_asignatura')}: {asignatura.get('nombre')}')
+		id_asignatura = input('Introduce el id de la asignatura: ')
+		if not id_asignatura: raise ValueError('Debe introducir un id válido.')
+
+		convocatoria = input('Introduce una convocatoria (Trimestre 1, Trimestre 2, Evaluación Final 1 o Evaluación Final 2): ')
+		if convocatoria != 'Trimestre 1' and convocatoria != 'Trimestre 2' and convocatoria != 'Evaluación Final 1' and convocatoria != 'Evaluación Final 2':
+			raise ValueError('Debe introducir un grupo válido.')
+
+		# asignar_asignatura_profesor(id_profesor, id_asignatura, data)
+
+		print('Asignatura asignada correctamente.\n\n')
+	except ValueError as e:
+		print(e)
+
 def comprobar_alertas(data:dict):
 	alerts = []
 
 	# ALUMNOS
-	alumnos = list(filter(lambda a: not a.get('fecha_salida') or pd.isna(a.get('fecha_salida')), data.get('Alumnos', [])))
+	alumnos = list(filter(lambda a: not a.get('fecha_salida') or pd.isna(a.get('fecha_salida')), queries.get_alumnos(data)))
 	grupos = ('DAW1', 'DAW2')
 	MIN = 10
 	MAX = 20
@@ -126,7 +153,7 @@ def comprobar_alertas(data:dict):
 		elif alumnos_grupo > MAX: alerts.append(f'Sobran alumnos en {grupo} (Actual: {alumnos_grupo} / Máximo: 20).')
 
 	# PROFESORES
-	asignaturas = data.get('Asignaturas', [])
+	asignaturas = queries.get_asignaturas(data)
 
 	asignaturas_sin_profesor = list(filter(lambda a: not a.get('id_profesor_asignado'), asignaturas))
 
@@ -135,7 +162,7 @@ def comprobar_alertas(data:dict):
 			alerts.append(f'La asignatura {asignatura.get("nombre")} no tiene profesor asignado.')
 
 	# CONSERJERIA
-	conserjeria = list(filter(lambda c: not c.get('fecha_salida') or pd.isna(c.get('fecha_salida')), data.get('Conserjeria')))
+	conserjeria = list(filter(lambda c: not c.get('fecha_salida') or pd.isna(c.get('fecha_salida')), queries.get_conserjeria(data)))
 	if len(conserjeria) < 4: alerts.append('Falta personal de conserjería')
 
 	conserjeria_manana = len(list(filter(lambda c: c.get('turno') == 'Mañana', conserjeria)))
@@ -143,7 +170,7 @@ def comprobar_alertas(data:dict):
 	if conserjeria_manana != 2 or conserjeria_tarde != 2: alerts.append('Reparto de turnos de conserjería incorrecto')
 
 	#LIMPIEZA
-	limpieza = list(filter(lambda l: not l.get('fecha_salida') or pd.isna(l.get('fecha_salida')),data.get('Limpieza')))
+	limpieza = list(filter(lambda l: not l.get('fecha_salida') or pd.isna(l.get('fecha_salida')), queries.get_limpieza(data)))
 	if len(limpieza) < 6: alerts.append('Falta personal de limpieza')
 
 	limpieza_manana = len(list(filter(lambda l: l.get('turno') == 'Mañana', limpieza)))
@@ -229,7 +256,7 @@ def main():
 				case 11:
 					asignar_asignatura_profesor_view(data)
 				case 12:
-					pass
+					intro_mod_nota_view(data)
 				case 13:
 					pass
 				case 14:

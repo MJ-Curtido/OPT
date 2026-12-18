@@ -17,3 +17,21 @@ def guardar_cambios(data: dict, file_path: str):
         for sheet_name, registros in data.items():
             df = pd.DataFrame(registros)
             df.to_excel(file, sheet_name=sheet_name, index=False)
+
+def get_alumnos(data:dict):
+    return data.get('Alumnos', [])
+
+def get_profesores(data:dict):
+    return data.get('Profesores', [])
+
+def get_conserjeria(data:dict):
+    return data.get('Conserjeria', [])
+
+def get_limpieza(data:dict):
+    return data.get('Limpieza', [])
+
+def get_asignaturas(data:dict):
+    return data.get('Asignaturas', [])
+
+def get_notas(data:dict):
+    return data.get('Notas', [])

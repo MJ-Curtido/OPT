@@ -1,5 +1,7 @@
 from datetime import date
 import unicodedata
+import pandas as pd
+import queries
 
 def normalize(text:str):
 	result = unicodedata.normalize('NFD', text.lower())
@@ -38,7 +40,7 @@ def create_alumno(nombre:str, apellidos:str, telefono:str, email_personal:str, g
 
 	data[SHEET_NAME].append(alumn)
 
-	asignaturas = list(filter(lambda a: a.get('grupo') == grupo_actual, data.get('Asignaturas')))
+	asignaturas = list(filter(lambda a: a.get('grupo') == grupo_actual, queries.get_asignaturas(data)))
 	matriculas = []
 
 	for a in asignaturas:
@@ -162,7 +164,7 @@ def baja_personal(id:str, data:dict, sheet_name:str):
 	return personal
 
 def cambiar_turno(id:str, turno:str, data:dict):
-	personal = next(filter(lambda p: p.get('id_persona') == id, data.get('Conserjeria', []) + data.get('Limpieza', [])), None)
+	personal = next(filter(lambda p: p.get('id_persona') == id, queries.get_conserjeria(data) + queries.get_limpieza(data)), None)
 	
 	if personal is None:
 		raise ValueError('No existe personal con ese identificador.')
@@ -191,12 +193,17 @@ def cambiar_zona(id:str, zona_asignada:str, data:dict):
 def asignar_asignatura_profesor(id_profesor:str, id_asignatura:str, data:dict):
 	MAX_ASIG = 4
 
-	profesor = next(filter(lambda p: p.get('id_persona') == id_profesor, data.get('Profesores', [])), None)
+	profesor = next(filter(lambda p: p.get('id_persona') == id_profesor, queries.get_profesores(data)), None)
 	if profesor is None: raise ValueError('No existe profesor con ese identificador.\n')
-	if profesor.get('asignaturas_impartidas') and len(profesor.get('asignaturas_impartidas').split(', ')) >= MAX_ASIG:
-		raise ValueError('No existe profesor con ese identificador.\n')
+	asignaturas_profesor = list(filter(lambda a: a != '' and a is not None, profesor.get('asignaturas_impartidas').split(', ')))
+	if profesor.get('asignaturas_impartidas') and len(asignaturas_profesor) >= MAX_ASIG:
+		raise ValueError('Ya tienes el máximo número de asignaturas.\n')
 
-	asignatura = next(filter(lambda a: a.get('id_asignatura') == id_asignatura, data.get('Asignaturas', [])), None)
+	asignatura = next(filter(lambda a: a.get('id_asignatura') == id_asignatura, queries.get_asignaturas(data)), None)
 	if asignatura is None: raise ValueError('No existe asignatura con ese identificador.\n')
-	if asignatura.get('id_profesor_asignado'): raise ValueError('La asignatura seleccionada ya tiene profesor.\n')
-
+	if asignatura.get('id_profesor_asignado') and not pd.isna(asignatura.get('id_profesor_asignado')):
+		raise ValueError('La asignatura seleccionada ya tiene profesor.\n')
+	
+	asignaturas_profesor.append(asignatura.get('id_asignatura'))
+	profesor['asignaturas_impartidas'] = (', ').join(asignaturas_profesor)
+	asignatura['id_profesor_asignado'] = id_profesor
